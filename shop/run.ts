@@ -42,7 +42,7 @@ const run = (cwd: string, command: string, args: string[], env: Record<string, s
       { cwd, env: { ...process.env, NO_COLOR: '1', ...env }, timeout: 120_000 },
       (error, out, err) => {
         const code = error ? (typeof error.code === 'number' ? error.code : 1) : 0
-        done({ code, text: `${out}\n${err}`.replaceAll(`${cwd}/`, '') })
+        done({ code, text: `${out}\n${err}`.replaceAll(`${cwd}/`, '').replaceAll(cwd, '.') })
       },
     )
   })
