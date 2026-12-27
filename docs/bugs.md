@@ -82,6 +82,27 @@ Made before writing the code. The results will be shown next to them, right or w
 - **The wait:** how long after a small change the programmer hears from the checker, from the tests, and has a program to run.
 - **The cost:** what one incident of each uncaught bug costs in the shop's own money, taken from the program's books.
 
+## Tokens
+
+Blood is partly made for AI, so the same work is also given to Claude, and the tokens it uses are counted. Every session starts
+fresh in a copy of the shop with only the everyday tests, and is told which commands check and test the program. The tasks are
+worded the same for each language:
+
+- **Edit:** let customers cancel a paid order, which gives the money back and returns the items to the stock.
+- **Test:** write a test for a rule that has none: if one item in a cart is out of stock, nothing is taken.
+- **Fix:** three of the bugs above (1, 3 and 12), described the way a customer would, without saying where the mistake is.
+
+Each task is done three times in each language, by the same model with the same settings. A session counts as a success only if
+it passes tests it never saw. The test that Claude writes has to pass on the correct shop and fail on one with the mistake.
+
+Reported for each: tokens written, tokens read, the price at the API's rates, and whether it worked. Tokens read include the
+ones sent again on every step, which are cheaper, so the price is the fairest single number.
+
+Claude has never seen Blood before, because the language is newer than its training. It knows Rust and TypeScript well. That
+is a real cost of a new language today, but not a property of its design, and the results can't separate the two.
+
+Prediction: **Blood will use the most tokens,** because its manual has to be read first.
+
 ## What this can't show
 
 One person wrote all three versions and chose the bugs. Thirteen mistakes in a small program are examples, not statistics.
@@ -90,4 +111,12 @@ each language's own guide suggests, without special effort.
 
 ## Changes after publishing
 
-None so far.
+Made after the first run of the bugs, before the token test:
+
+- The stage with generated tests is run five times for each bug, with new random values, and counts if most runs catch it. One
+  run could be luck.
+- A report counts only if it is about the mistake. Rust's linter answers bug 8 with a remark about the style of the loop, so
+  that isn't counted, and the bug is caught by the everyday tests instead.
+- In TypeScript, bug 4 stops the program with an error, but only after the refund was recorded. It counts as caught while
+  running.
+- The part about tokens was added.

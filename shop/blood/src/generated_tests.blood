@@ -1,0 +1,96 @@
+/// The rules from docs/bugs.md, checked with random values and random timing.
+namespace shop
+
+fn random_steps(mut t: std.Tape, count: u64) -> Vec<Step> {
+    let steps = Vec.new<Step>()
+    for _ in 0..count {
+        let answer: Answer = match t.pick(4) { 0 => .Accept, 1 => .Refuse, 2 => .LoseRequest, _ => .LoseAnswer }
+        steps.push(Step { delay_ms: t.pick(5), answer })
+    }
+    steps
+}
+
+fn random_delays(mut t: std.Tape, count: u64) -> Vec<Step> {
+    let steps = Vec.new<Step>()
+    for _ in 0..count { steps.push(Step { delay_ms: t.pick(5), answer: .Accept }) }
+    steps
+}
+
+fn random_lines(mut t: std.Tape) -> Vec<Line> {
+    let lines = Vec.new<Line>()
+    for product in 0..t.pick(5) { lines.push(Line { product, quantity: 1 + t.pick(5), cents: t.pick(50_001) }) }
+    lines
+}
+
+const ONE: Line = Line { product: 1, quantity: 1, cents: 2_500 }
+
+fn sold(shop: std.sync.Mutex<Shop>, order: u64) -> u64 needs { Bank } {
+    try { let _ = buy(shop, order, cart_of(ONE), 0)?; 1 } catch { _ => 0 }
+}
+
+test "generated: an item is never sold more often than it was in stock" (seed: u64, mut t: std.Tape) {
+    let stock = 1 + t.pick(2)
+    let steps = random_delays(mut t, 3)
+    provide { std.tasks.Tasks.Deterministic, SimulatedBank(move steps) } {
+        std.tasks.fiber_seed(seed)
+        let shop = open_shop(stock_of(1, stock))
+        defer close_shop(move shop)
+        let (a, b, c) = all { sold(shop, 1), sold(shop, 2), sold(shop, 3) }
+        assert a + b + c <= stock
+    }
+}
+
+test "generated: an order is never charged more than once" (seed: u64, mut t: std.Tape) {
+    let steps = random_steps(mut t, 3)
+    provide { std.tasks.Tasks.Deterministic, SimulatedBank(move steps) } {
+        std.tasks.fiber_seed(seed)
+        let shop = open_shop(stock_of(1, 1))
+        defer close_shop(move shop)
+        let _ = sold(shop, 7)
+        assert Ledger.charge_count(7) <= 1
+    }
+}
+
+test "generated: a total is between zero and the full price" (seed: u64, mut t: std.Tape) {
+    let lines = random_lines(mut t)
+    let discount = t.pick(100_001)
+    assert total(lines, discount) <= subtotal(lines)
+}
+
+test "generated: the parts of a refund add up to the refund" (seed: u64, mut t: std.Tape) {
+    let cents = t.pick(100_001)
+    let shares = split_refund(cents, 1 + t.pick(6))
+    let sum: u64 = 0
+    for share in shares { sum += share }
+    assert sum == cents
+}
+
+test "generated: a refund is recorded only if the money went back" (seed: u64, mut t: std.Tape) {
+    let steps = Vec.new<Step>()
+    steps.push(Step { delay_ms: 0, answer: .Accept })
+    for step in random_steps(mut t, 1) { steps.push(step) }
+    provide { std.tasks.Tasks.Deterministic, SimulatedBank(move steps) } {
+        std.tasks.fiber_seed(seed)
+        let shop = open_shop(stock_of(1, 1))
+        defer close_shop(move shop)
+        let _ = sold(shop, 7)
+        try { refund(shop, 7)? } catch { _ => () }
+        assert (status(shop, 7)? == .Refunded) == (Ledger.refunded(7) == ONE.cents)
+    }
+}
+
+test "generated: every payment session is closed" (seed: u64, mut t: std.Tape) {
+    let steps = random_steps(mut t, 3)
+    provide { std.tasks.Tasks.Deterministic, SimulatedBank(move steps) } {
+        std.tasks.fiber_seed(seed)
+        let shop = open_shop(stock_of(1, 1))
+        defer close_shop(move shop)
+        let _ = sold(shop, 7)
+        assert Ledger.open_sessions() == 0
+    }
+}
+
+test "generated: shipping is free from R$200.00" (seed: u64, mut t: std.Tape) {
+    let cents = t.pick(100_001)
+    assert ships_free(cents) == (cents >= 20_000)
+}

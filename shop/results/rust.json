@@ -1,0 +1,220 @@
+[
+  {
+    "bug": "last-item",
+    "writing": {
+      "caught": false,
+      "says": ""
+    },
+    "everyday": {
+      "caught": false,
+      "says": ""
+    },
+    "generatedWithLibraries": {
+      "caught": true,
+      "runs": 5,
+      "caughtIn": 5,
+      "says": "thread '<unnamed>' (551750) panicked at src/shop.rs:127:9:\nattempt to subtract with overflow\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\nthread 'an_item_is_never_sold_more_often_than_it_was_in_stock' (551745) panicked at tests/generated.rs:41:52:\ncalled `Result::unwrap()` on an `Err` value: Any { .. }\n\nthread 'an_item_is_never_sold_more_often_than_it_was_in_stock' (551821) panicked at tests/every_order.rs:22:9:\nsold twice\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:"
+    },
+    "running": {
+      "caught": false,
+      "says": "wrong 5000 sold 2 of 1"
+    }
+  },
+  {
+    "bug": "two-cores",
+    "writing": {
+      "caught": false,
+      "says": ""
+    },
+    "everyday": {
+      "caught": false,
+      "says": ""
+    },
+    "generatedWithLibraries": {
+      "caught": true,
+      "runs": 5,
+      "caughtIn": 5,
+      "says": "thread 'an_item_is_never_sold_more_often_than_it_was_in_stock' (552701) panicked at tests/generated.rs:31:1:\nTest failed: assertion failed: total <= stock at tests/generated.rs:43.\nminimal failing input: stock = 2, delays = [\n    4,\n    3,\n    4,\n\nthread 'an_item_is_never_sold_more_often_than_it_was_in_stock' (552803) panicked at tests/every_order.rs:22:9:\nsold twice\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:"
+    },
+    "running": {
+      "caught": false,
+      "says": "right"
+    }
+  },
+  {
+    "bug": "paid-twice",
+    "writing": {
+      "caught": false,
+      "says": ""
+    },
+    "everyday": {
+      "caught": false,
+      "says": ""
+    },
+    "generatedWithLibraries": {
+      "caught": true,
+      "runs": 5,
+      "caughtIn": 5,
+      "says": "thread 'an_order_is_never_charged_more_than_once' (573696) panicked at tests/generated.rs:31:1:\nTest failed: assertion failed: bank.charge_count(7) <= 1 at tests/generated.rs:50.\nminimal failing input: steps = [\n    Step {\n        delay_ms: 0,\n        answer: LoseAnswer,"
+    },
+    "running": {
+      "caught": false,
+      "says": "wrong 5000 charged 10000 for 5000"
+    }
+  },
+  {
+    "bug": "failed-refund",
+    "writing": {
+      "caught": true,
+      "says": "warning: unused `std::result::Result` that must be used\n   --> src/shop.rs:179:9\n    |\n179 |         bank.refund(order, cents);\n    |         ^^^^^^^^^^^^^^^^^^^^^^^^^\n    |\n    = note: this `Result` may be an `Err` variant, which should be handled\n    = note: `#[warn(unused_must_use)]` (part of `#[warn(unused)]`) on by default\nhelp: if you wish to disregard this recommendation, use `let _ = ...` to ignore the value"
+    },
+    "everyday": {
+      "caught": false,
+      "says": ""
+    },
+    "generatedWithLibraries": {
+      "caught": true,
+      "runs": 5,
+      "caughtIn": 5,
+      "says": "thread 'a_refund_is_recorded_only_if_the_money_went_back' (577527) panicked at tests/generated.rs:31:1:\nTest failed: assertion failed: `(left == right)` \n  left: `true`,\n right: `false` at tests/generated.rs:69.\nminimal failing input: refund = Step {\n    delay_ms: 0,"
+    },
+    "running": {
+      "caught": false,
+      "says": "wrong 5000 recorded as refunded, 0 returned"
+    }
+  },
+  {
+    "bug": "big-discount",
+    "writing": {
+      "caught": false,
+      "says": ""
+    },
+    "everyday": {
+      "caught": false,
+      "says": ""
+    },
+    "generatedWithLibraries": {
+      "caught": true,
+      "runs": 5,
+      "caughtIn": 5,
+      "says": "thread 'a_total_is_between_zero_and_the_full_price' (581359) panicked at src/shop.rs:67:5:\nattempt to subtract with overflow\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\nthread 'a_total_is_between_zero_and_the_full_price' (581359) panicked at src/shop.rs:67:5:\nattempt to subtract with overflow"
+    },
+    "running": {
+      "caught": false,
+      "says": "wrong 3000 total is 18446744073709548616"
+    }
+  },
+  {
+    "bug": "new-status",
+    "writing": {
+      "caught": true,
+      "says": "error[E0004]: non-exhaustive patterns: `shop::Status::Disputed` not covered\n  --> src/shop.rs:76:11\n   |\n76 |     match status {\n   |           ^^^^^^ pattern `shop::Status::Disputed` not covered\n   |\nnote: `shop::Status` defined here\n  --> src/shop.rs:23:10\n   |"
+    },
+    "everyday": null,
+    "generated": null,
+    "generatedWithLibraries": null,
+    "running": null
+  },
+  {
+    "bug": "missing-product",
+    "writing": {
+      "caught": true,
+      "says": "error[E0308]: mismatched types\n  --> src/shop.rs:53:34\n   |\n53 |     Ok(Line { product, quantity, cents })\n   |                                  ^^^^^ expected `u64`, found `Option<&u64>`\n   |\n   = note: expected type `u64`\n              found enum `std::option::Option<&u64>`\n"
+    },
+    "everyday": null,
+    "generated": null,
+    "generatedWithLibraries": null,
+    "running": null
+  },
+  {
+    "bug": "past-the-end",
+    "writing": {
+      "caught": false,
+      "says": ""
+    },
+    "everyday": {
+      "caught": true,
+      "says": "thread 'a_refund_gives_the_money_back' (585083) panicked at src/shop.rs:59:16:\nindex out of bounds: the len is 1 but the index is 1\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n---- a_total_adds_the_lines_and_takes_off_the_discount stdout ----"
+    },
+    "generatedWithLibraries": {
+      "caught": true,
+      "runs": 5,
+      "caughtIn": 5,
+      "says": "thread 'a_refund_is_recorded_only_if_the_money_went_back' (585317) panicked at src/shop.rs:59:16:\nindex out of bounds: the len is 1 but the index is 1\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\nthread 'a_refund_is_recorded_only_if_the_money_went_back' (585317) panicked at src/shop.rs:59:16:\nindex out of bounds: the len is 1 but the index is 1\n\nthread 'an_item_is_never_sold_more_often_than_it_was_in_stock' (585436) panicked at src/shop.rs:59:16:\nindex out of bounds: the len is 1 but the index is 1\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\nthread 'an_item_is_never_sold_more_often_than_it_was_in_stock' (585436) panicked at /home/jvfnhc/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/loom-0.7.3/src/rt/scheduler.rs:128:13:\ncannot access Loom execution state from outside a Loom model. are you accessing a Loom synchronization primitive from outside a Loom test (a call to `model` or `check`)?"
+    }
+  },
+  {
+    "bug": "swapped",
+    "writing": {
+      "caught": false,
+      "says": ""
+    },
+    "everyday": {
+      "caught": true,
+      "says": "thread 'a_refund_gives_the_money_back' (586094) panicked at tests/everyday.rs:69:27:\ncalled `Result::unwrap()` on an `Err` value: Bank(WrongRefund)\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:"
+    },
+    "generatedWithLibraries": {
+      "caught": false,
+      "runs": 5,
+      "caughtIn": 0,
+      "says": ""
+    }
+  },
+  {
+    "bug": "open-session",
+    "impossible": "The session closes itself when the function ends, whichever way it ends."
+  },
+  {
+    "bug": "exact-limit",
+    "writing": {
+      "caught": false,
+      "says": ""
+    },
+    "everyday": {
+      "caught": false,
+      "says": ""
+    },
+    "generatedWithLibraries": {
+      "caught": false,
+      "runs": 5,
+      "caughtIn": 0,
+      "says": ""
+    },
+    "running": {
+      "caught": false,
+      "says": "wrong 0 R$200.00 doesn't ship free"
+    }
+  },
+  {
+    "bug": "lost-cent",
+    "writing": {
+      "caught": false,
+      "says": ""
+    },
+    "everyday": {
+      "caught": false,
+      "says": ""
+    },
+    "generatedWithLibraries": {
+      "caught": true,
+      "runs": 5,
+      "caughtIn": 5,
+      "says": "thread 'the_parts_of_a_refund_add_up_to_the_refund' (593977) panicked at tests/generated.rs:31:1:\nTest failed: assertion failed: `(left == right)` \n  left: `29028`,\n right: `29029` at tests/generated.rs:60.\nminimal failing input: cents = 29029, parts = 2\n\tsuccesses: 0"
+    },
+    "running": {
+      "caught": false,
+      "says": "wrong 1 returned 9999 of 10000"
+    }
+  },
+  {
+    "bug": "after-paying",
+    "writing": {
+      "caught": true,
+      "says": "error[E0382]: borrow of moved value: `cart`\n   --> src/shop.rs:172:9\n    |\n170 |     pub fn buy_with_extra(&self, bank: &impl Bank, order: u64, mut cart: Cart, extra: Line) -> Result<u64, ShopError> {\n    |                                                                -------- move occurs because `cart` has type `shop::Cart`, which does not implement the `Copy` trait\n171 |         let cents = self.buy(bank, order, cart, 0)?;\n    |                                           ---- value moved here\n172 |         cart.lines.push(extra);\n    |         ^^^^^^^^^^ value borrowed here after move"
+    },
+    "everyday": null,
+    "generated": null,
+    "generatedWithLibraries": null,
+    "running": null
+  }
+]

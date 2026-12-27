@@ -1,0 +1,25 @@
+/// The rules without timing once more, with the `verify` package that comes with Blood.
+namespace shop
+
+test "verify: a total is between zero and the full price" (seed: u64) {
+    verify.property(seed: seed, trials: 200) { mut t =>
+        let lines = random_lines(mut t)
+        total(lines, t.pick(100_001)) <= subtotal(lines)
+    }
+}
+
+test "verify: the parts of a refund add up to the refund" (seed: u64) {
+    verify.property(seed: seed, trials: 200) { mut t =>
+        let cents = t.pick(100_001)
+        let sum: u64 = 0
+        for share in split_refund(cents, 1 + t.pick(6)) { sum += share }
+        sum == cents
+    }
+}
+
+test "verify: shipping is free from R$200.00" (seed: u64) {
+    verify.property(seed: seed, trials: 200) { mut t =>
+        let cents = t.pick(100_001)
+        ships_free(cents) == (cents >= 20_000)
+    }
+}

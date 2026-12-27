@@ -1,0 +1,265 @@
+[
+  {
+    "bug": "last-item",
+    "writing": {
+      "caught": false,
+      "says": ""
+    },
+    "everyday": {
+      "caught": false,
+      "says": ""
+    },
+    "generated": {
+      "caught": true,
+      "runs": 5,
+      "caughtIn": 5,
+      "says": "  fail cases=1 seed=0: integer_overflow\n  original: bt1_69_shop.generated: an item is never sold more often than it was in stock_0_1_0_4_4\n  shrink: 29/192 probes\n  reduced: bt1_69_shop.generated: an item is never sold more often than it was in stock_0_1_0_1_1"
+    },
+    "generatedWithLibraries": {
+      "caught": true,
+      "runs": 5,
+      "caughtIn": 5,
+      "says": "  fail cases=1 seed=0: integer_overflow\n  original: bt1_69_shop.generated: an item is never sold more often than it was in stock_0_1_0_4_4\n  shrink: 29/192 probes\n  reduced: bt1_69_shop.generated: an item is never sold more often than it was in stock_0_1_0_1_1"
+    },
+    "running": {
+      "caught": true,
+      "says": "blood trap: integer_overflow in shop:shop.take at src/shop.blood:74\nbacktrace:\n  #0 0x5567fa98104c\n  #1 0x5567fa981dda\n  #2 0x5567fa97c8f9\n  #3 0x5567fa9c256f\n  #4 0x5567fa99c1d9\n  #5 0x5567fa98a980\n  #6 0x5567fa9b1556\n  #7 0x5567fa9c3acb\n  #8 0x5567fa9a1360\n  #9 0x5567fa9aa8b2\n  #10 0x5567fa9a3d47\n  #11 0x5567fa97c8f9\n  #12 0x5567fa9a8660\n  #13 0x5567fa9c592b\n  #14 0x5567fa9a6bd5\n  #15 0x5567fa9a7021\n  #16 0x7fed86c98041\n  #17 0x7fed86d20b2b"
+    }
+  },
+  {
+    "bug": "two-cores",
+    "writing": {
+      "caught": false,
+      "says": ""
+    },
+    "everyday": {
+      "caught": false,
+      "says": ""
+    },
+    "generated": {
+      "caught": false,
+      "runs": 5,
+      "caughtIn": 0,
+      "says": ""
+    },
+    "generatedWithLibraries": {
+      "caught": false,
+      "runs": 5,
+      "caughtIn": 0,
+      "says": ""
+    },
+    "running": {
+      "caught": false,
+      "says": "wrong 5000 sold 2 of 1 in round 80"
+    }
+  },
+  {
+    "bug": "paid-twice",
+    "writing": {
+      "caught": false,
+      "says": ""
+    },
+    "everyday": {
+      "caught": false,
+      "says": ""
+    },
+    "generated": {
+      "caught": true,
+      "runs": 5,
+      "caughtIn": 5,
+      "says": "  fail cases=1 seed=0: assertion_failed: 3 > 1\n  original: bt1_56_shop.generated: an order is never charged more than once_0_3_0_3_4_3_0\n  shrink: 30/192 probes\n  reduced: bt1_56_shop.generated: an order is never charged more than once_0_3_z5"
+    },
+    "generatedWithLibraries": {
+      "caught": true,
+      "runs": 5,
+      "caughtIn": 5,
+      "says": "  fail cases=1 seed=0: assertion_failed: 3 > 1\n  original: bt1_56_shop.generated: an order is never charged more than once_0_3_0_3_4_3_0\n  shrink: 30/192 probes\n  reduced: bt1_56_shop.generated: an order is never charged more than once_0_3_z5"
+    },
+    "running": {
+      "caught": false,
+      "says": "wrong 5000 charged 10000 for 5000"
+    }
+  },
+  {
+    "bug": "failed-refund",
+    "writing": {
+      "caught": true,
+      "says": "[check] rejected unhandled_failure: `shop.Bank.refund` raises `shop.BankError`, which is not handled here — write `try ...`, or handle them with `catch` (shop.refund) at src/shop.blood:141:5 (expr 16)\n   --> src/shop.blood:141:5\n    |\n141 |     Bank.refund(order, cents)\n  hint: propagate it with `expr?` (adding `fails { shop.BankError }` to the signature), or handle it here: `try { expr? } catch { shop.BankError.Timeout | shop.BankError.Refused | shop.BankError.WrongRefund => ... }` (or `expr ?? fallback` for a default). Inside a `test \"...\" { ... }` block no `fails` row is needed: a `?` there fails the test with that error\nerror: 1 definition(s) refused"
+    },
+    "everyday": null,
+    "generated": null,
+    "generatedWithLibraries": null,
+    "running": null
+  },
+  {
+    "bug": "big-discount",
+    "writing": {
+      "caught": false,
+      "says": ""
+    },
+    "everyday": {
+      "caught": false,
+      "says": ""
+    },
+    "generated": {
+      "caught": true,
+      "runs": 5,
+      "caughtIn": 5,
+      "says": "  fail cases=1 seed=0: integer_overflow\n  original: bt1_58_shop.generated: a total is between zero and the full price_0_0_54449\n  shrink: 24/192 probes\n  reduced: bt1_58_shop.generated: a total is between zero and the full price_0_0_1"
+    },
+    "generatedWithLibraries": {
+      "caught": true,
+      "runs": 5,
+      "caughtIn": 5,
+      "says": "  fail cases=1 seed=0: integer_overflow\n  original: bt1_58_shop.generated: a total is between zero and the full price_0_0_54449\n  shrink: 24/192 probes\n  reduced: bt1_58_shop.generated: a total is between zero and the full price_0_0_1"
+    },
+    "running": {
+      "caught": true,
+      "says": "blood trap: integer_overflow in shop:shop.total at src/shop.blood:53\nbacktrace:\n  #0 0x55eeafa1b7dd\n  #1 0x55eeafa29531\n  #2 0x55eeafa30d00\n  #3 0x7f52fa627780\n  #4 0x7f52fa6278b8\n  #5 0x55eeafa28664"
+    }
+  },
+  {
+    "bug": "new-status",
+    "writing": {
+      "caught": true,
+      "says": "[check] rejected non_exhaustive_match: no arm matches `Disputed`; add an arm for each, or a `_ =>` arm (shop.can_ship) at src/shop.blood:59:5 (expr 0)\n  --> src/shop.blood:59:5\n   |\n59 |     match status {\n60 |         .Paid => true,\n61 |         .Pending => false,"
+    },
+    "everyday": null,
+    "generated": null,
+    "generatedWithLibraries": null,
+    "running": null
+  },
+  {
+    "bug": "missing-product",
+    "writing": {
+      "caught": true,
+      "says": "[check] rejected unhandled_failure: `std.Map.get` raises `std.NotFound`, which is not handled here — write `try ...`, or handle them with `catch` (shop.line_for) at src/shop.blood:40:17 (expr 1)\n  --> src/shop.blood:40:17\n   |\n40 |     let cents = prices.get(product)\n  hint: propagate it with `expr?` (and name it in the signature's `fails { ... }` row), or handle it here: `try { expr? } catch { std.NotFound { .. } => ... }` (or `expr ?? fallback` for a default). Inside a `test \"...\" { ... }` block no `fails` row is needed: a `?` there fails the test with that error\nerror: 1 definition(s) refused"
+    },
+    "everyday": null,
+    "generated": null,
+    "generatedWithLibraries": null,
+    "running": null
+  },
+  {
+    "bug": "past-the-end",
+    "writing": {
+      "caught": false,
+      "says": ""
+    },
+    "everyday": {
+      "caught": true,
+      "says": "  fail cases=1: blood trap: bounds_check in shop:shop.subtotal at src/shop.blood:46: index 1 out of bounds for len 1\nbacktrace:\n  #0 shop_shop.subtotal (0x55c180a0279b)\n  #1 shop_shop.total (0x55c1809fff20)\n  #2 shop_shop.buy_2bb43d15966b7580320e7a47defe1e5fcd6cfbc05690dd72b4 (0x55c1809fd010)\n  #3 shop_shop.everyday__a_refund_gives_the_money_back (0x55c180a0c23a)"
+    },
+    "generated": {
+      "caught": true,
+      "runs": 5,
+      "caughtIn": 5,
+      "says": "  fail cases=1 seed=0: bounds_check\n  original: bt1_64_shop.generated: a refund is recorded only if the money went back_0_3_0\n  shrink: 6/192 probes\n  reduced: bt1_64_shop.generated: a refund is recorded only if the money went back_0_z2"
+    },
+    "generatedWithLibraries": {
+      "caught": true,
+      "runs": 5,
+      "caughtIn": 5,
+      "says": "  fail cases=1 seed=0: bounds_check\n  original: bt1_64_shop.generated: a refund is recorded only if the money went back_0_3_0\n  shrink: 6/192 probes\n  reduced: bt1_64_shop.generated: a refund is recorded only if the money went back_0_z2"
+    }
+  },
+  {
+    "bug": "swapped",
+    "writing": {
+      "caught": false,
+      "says": ""
+    },
+    "everyday": {
+      "caught": true,
+      "says": "  fail cases=1: blood failure: test shop.everyday: a refund gives the money back returned error shop.BankError (tag 1), propagated by '?' or 'fail'\n\n  rerun: blood test 'shop.everyday: a refund gives the money back' --engine native\nlisted=0 picked=8 executed=3 passed=7 failed=1 skipped=0 refused=0 cached=5"
+    },
+    "generated": {
+      "caught": false,
+      "runs": 5,
+      "caughtIn": 0,
+      "says": ""
+    },
+    "generatedWithLibraries": {
+      "caught": false,
+      "runs": 5,
+      "caughtIn": 0,
+      "says": ""
+    }
+  },
+  {
+    "bug": "open-session",
+    "writing": {
+      "caught": true,
+      "says": "[access] rejected linear_not_consumed: linear value `session` must be consumed before scope exit (shop:shop.pay) at src/shop.blood:107:9 (expr 10)\n   --> src/shop.blood:107:9\n    |\n107 |         try {\n108 |             Bank.charge(session, order, key, cents)?\n    ..."
+    },
+    "everyday": null,
+    "generated": null,
+    "generatedWithLibraries": null,
+    "running": null
+  },
+  {
+    "bug": "exact-limit",
+    "writing": {
+      "caught": false,
+      "says": ""
+    },
+    "everyday": {
+      "caught": false,
+      "says": ""
+    },
+    "generated": {
+      "caught": false,
+      "runs": 5,
+      "caughtIn": 0,
+      "says": ""
+    },
+    "generatedWithLibraries": {
+      "caught": false,
+      "runs": 5,
+      "caughtIn": 0,
+      "says": ""
+    },
+    "running": {
+      "caught": false,
+      "says": "wrong 0 R$200.00 doesn't ship free"
+    }
+  },
+  {
+    "bug": "lost-cent",
+    "writing": {
+      "caught": false,
+      "says": ""
+    },
+    "everyday": {
+      "caught": false,
+      "says": ""
+    },
+    "generated": {
+      "caught": true,
+      "runs": 5,
+      "caughtIn": 5,
+      "says": "  fail cases=5 seed=4: assertion_failed: 975 != 978\n  original: bt1_58_shop.generated: the parts of a refund add up to the refund_4_978_4\n  shrink: 25/192 probes\n  reduced: bt1_58_shop.generated: the parts of a refund add up to the refund_4_1_1"
+    },
+    "generatedWithLibraries": {
+      "caught": true,
+      "runs": 5,
+      "caughtIn": 5,
+      "says": "  fail cases=5 seed=4: assertion_failed: 975 != 978\n  original: bt1_58_shop.generated: the parts of a refund add up to the refund_4_978_4\n  shrink: 25/192 probes\n  reduced: bt1_58_shop.generated: the parts of a refund add up to the refund_4_1_1"
+    },
+    "running": {
+      "caught": false,
+      "says": "wrong 1 returned 9999 of 10000"
+    }
+  },
+  {
+    "bug": "after-paying",
+    "writing": {
+      "caught": true,
+      "says": "[access] rejected use_after_move: use of moved value `cart` (moved at expr 5) — `.clone()` `cart` before moving it (shop:shop.buy_with_extra) at src/shop.blood:133:5 (expr 8)\n   --> src/shop.blood:133:5\n    |\n133 |     cart.lines.push(extra)\n at src/shop.blood:132:39 (expr 5): `cart` moved here\n   --> src/shop.blood:132:39"
+    },
+    "everyday": null,
+    "generated": null,
+    "generatedWithLibraries": null,
+    "running": null
+  }
+]

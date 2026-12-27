@@ -5,3 +5,5 @@ playwright-report
 .blood
 bench/control/*.wasm
 dist-bench
+
+shop/.work

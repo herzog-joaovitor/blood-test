@@ -1,0 +1,145 @@
+/// The shop's rules. Money is in whole cents.
+namespace shop
+
+pub const FREE_SHIPPING_FROM: u64 = 20_000
+priv const PAYMENT_ATTEMPTS: u64 = 3
+
+@derive(Copy, std.Eq, std.Show)
+pub struct Line { product: u64, quantity: u64, cents: u64 }
+
+pub struct Cart { lines: Vec<Line> }
+
+@derive(Copy, std.Eq, std.Show)
+pub enum Status { Pending, Paid, Refunded }
+
+pub struct Order { status: Status, cents: u64, lines: Vec<Line> }
+
+@derive(Copy, std.Eq, std.Show)
+pub enum ShopError { UnknownProduct, UnknownOrder, OutOfStock }
+
+/// Holds the stock and the orders. In a `Mutex`, several customers can use it at the same time.
+pub struct Shop { stock: Map<u64, u64>, orders: Map<u64, Order> }
+
+pub fn open_shop(move stock: Map<u64, u64>) -> std.sync.Mutex<Shop> {
+    std.sync.Mutex.new(Shop { stock: move stock, orders: Map.new<u64, Order>() })
+}
+
+pub fn close_shop(move shop: std.sync.Mutex<Shop>) { let _ = std.sync.Mutex.into_inner(move shop) }
+
+pub fn in_stock(shop: std.sync.Mutex<Shop>, product: u64) -> u64 {
+    shop.with { mut s => s.stock.get(product) ?? 0 }
+}
+
+pub fn status(shop: std.sync.Mutex<Shop>, order: u64) -> Status fails { ShopError } {
+    let found = shop.with { mut s => s.orders.lookup(order) }
+    match found { .Some(o) => o.status, .None => fail .UnknownOrder }
+}
+
+/// Makes a cart line from the price list.
+pub fn line_for(prices: Map<u64, u64>, product: u64, quantity: u64) -> Line fails { ShopError } {
+    let cents = prices.get(product) ?? fail .UnknownProduct
+    Line { product, quantity, cents }
+}
+
+pub fn subtotal(lines: [Line]) -> u64 {
+    let sum: u64 = 0
+    for line in lines { sum += line.quantity * line.cents }
+    sum
+}
+
+/// What the customer pays. A discount never takes it below zero.
+pub fn total(lines: [Line], discount: u64) -> u64 {
+    let full = subtotal(lines)
+    full - std.num.min<u64>(discount, full)
+}
+
+pub fn ships_free(cents: u64) -> bool { cents >= FREE_SHIPPING_FROM }
+
+pub fn can_ship(status: Status) -> bool {
+    match status {
+        .Paid => true,
+        .Pending => false,
+        .Refunded => false,
+    }
+}
+
+/// Splits a refund between several cards. The first ones take the cents that don't divide.
+pub fn split_refund(cents: u64, parts: u64) -> Vec<u64> {
+    let shares = Vec.new<u64>()
+    for i in 0..parts { shares.push(cents / parts + if i < cents % parts { 1 } else { 0 }) }
+    shares
+}
+
+/// Takes one item, or fails if there is none left.
+fn take(shop: std.sync.Mutex<Shop>, line: Line) fails { ShopError } {
+    let taken = shop.with { mut s =>
+        let left = s.stock.get(line.product) ?? 0
+        if left < line.quantity { false } else {
+            s.stock.insert(line.product, left - line.quantity)
+            true
+        }
+    }
+    if !taken { fail .OutOfStock }
+}
+
+fn put_back(shop: std.sync.Mutex<Shop>, line: Line) {
+    shop.with { mut s => s.stock.insert(line.product, (s.stock.get(line.product) ?? 0) + line.quantity) }
+}
+
+/// Takes everything in the cart, or nothing.
+fn take_all(shop: std.sync.Mutex<Shop>, lines: [Line]) fails { ShopError } {
+    for i in 0..lines.len() {
+        try { take(shop, lines[i])? } catch {
+            e => {
+                for line in lines[0..i] { put_back(shop, line) }
+                fail e
+            }
+        }
+    }
+}
+
+/// Charges the order, trying again if the bank doesn't answer in time.
+fn pay(order: u64, cents: u64) needs { Bank } fails { BankError } {
+    let session = Bank.open()
+    defer Bank.close(move session)
+    for attempt in 1..=PAYMENT_ATTEMPTS {
+        // The key tells the bank that a second attempt is for the same payment.
+        let key = order
+        try { return Bank.charge(session, order, key, cents)? } catch {
+            BankError.Timeout if attempt < PAYMENT_ATTEMPTS => ()
+            e => fail e
+        }
+    }
+}
+
+/// Sells the cart and returns what was charged. Nothing leaves the stock if the payment fails.
+pub fn buy(shop: std.sync.Mutex<Shop>, order: u64, move cart: Cart, discount: u64) -> u64 needs { Bank } fails { ShopError, BankError } {
+    let cents = total(cart.lines, discount)
+    take_all(shop, cart.lines)?
+    try { pay(order, cents)? } catch {
+        e => {
+            for line in cart.lines { put_back(shop, line) }
+            fail e
+        }
+    }
+    let Cart { lines } = move cart
+    shop.with { mut s => s.orders.insert(order, Order { status: .Paid, cents, lines: move lines }) }
+    cents
+}
+
+/// Sells a cart together with an item picked up at the till.
+pub fn buy_with_extra(shop: std.sync.Mutex<Shop>, order: u64, move cart: Cart, extra: Line) -> u64 needs { Bank } fails { ShopError, BankError } {
+    cart.lines.push(extra)
+    let cents = buy(shop, order, move cart, 0)?
+    cents
+}
+
+/// Gives the money back and records it.
+pub fn refund(shop: std.sync.Mutex<Shop>, order: u64) needs { Bank } fails { ShopError, BankError } {
+    let found = shop.with { mut s => s.orders.lookup(order) }
+    let cents = match found { .Some(o) => o.cents, .None => fail .UnknownOrder }
+    Bank.refund(order, cents)?
+    shop.with { mut s =>
+        if s.orders.index_of_opt(order) is .Some(i) { s.orders.with_value_mut(i) { mut o => o.status = .Refunded } }
+    }
+}

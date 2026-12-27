@@ -1,0 +1,268 @@
+[
+  {
+    "bug": "last-item",
+    "writing": {
+      "caught": false,
+      "says": ""
+    },
+    "writingWithLibraries": {
+      "caught": false,
+      "says": ""
+    },
+    "everyday": {
+      "caught": false,
+      "says": ""
+    },
+    "generatedWithLibraries": {
+      "caught": true,
+      "runs": 5,
+      "caughtIn": 5,
+      "says": "  Error: Property failed after 1 tests\n  { seed: 1263622054, path: \"0:0:0:0\", endOnFailure: true }\n  Counterexample: [1,[0,0,0]]\n  Shrunk 3 time(s)"
+    },
+    "running": {
+      "caught": false,
+      "says": "wrong 5000 sold 2 of 1"
+    }
+  },
+  {
+    "bug": "two-cores",
+    "impossible": "JavaScript runs this code on one core, so nothing can come between the two steps."
+  },
+  {
+    "bug": "paid-twice",
+    "writing": {
+      "caught": false,
+      "says": ""
+    },
+    "writingWithLibraries": {
+      "caught": false,
+      "says": ""
+    },
+    "everyday": {
+      "caught": false,
+      "says": ""
+    },
+    "generatedWithLibraries": {
+      "caught": true,
+      "runs": 5,
+      "caughtIn": 5,
+      "says": "  Error: Property failed after 1 tests\n  { seed: -533480298, path: \"0:0:1:1:0:0:0:0\", endOnFailure: true }\n  Counterexample: [[{\"delayMs\":0,\"answer\":\"lose answer\"},{\"delayMs\":0,\"answer\":\"accept\"},{\"delayMs\":0,\"answer\":\"accept\"}]]\n  Shrunk 7 time(s)"
+    },
+    "running": {
+      "caught": false,
+      "says": "wrong 5000 charged 10000 for 5000"
+    }
+  },
+  {
+    "bug": "failed-refund",
+    "writing": {
+      "caught": false,
+      "says": ""
+    },
+    "writingWithLibraries": {
+      "caught": true,
+      "says": "  171:3  error  Async method 'refund' has no 'await' expression                                                                                                                     @typescript-eslint/require-await\n  174:5  error  Promises must be awaited, end with a call to .catch, end with a call to .then with a rejection handler or be explicitly marked as ignored with the `void` operator  @typescript-eslint/no-floating-promises\n\n✖ 2 problems (2 errors, 0 warnings)"
+    },
+    "everyday": {
+      "caught": false,
+      "says": ""
+    },
+    "generatedWithLibraries": {
+      "caught": true,
+      "runs": 5,
+      "caughtIn": 5,
+      "says": "  Error: Property failed after 3 tests\n  { seed: -384470894, path: \"2:0\", endOnFailure: true }\n  Counterexample: [{\"delayMs\":0,\"answer\":\"lose request\"}]\n  Shrunk 1 time(s)"
+    },
+    "running": {
+      "caught": true,
+      "says": "wrong 5000 recorded as refunded, 0 returned\n\nfile:///home/jvfnhc/Work/blood-test/shop/.work/typescript/src/bank.ts:78\n    if ((await this.#answer()) !== 'accept') throw new BankError('refused')\n                                                   ^\n\nBankError: refused\n    at SimulatedBank.refund (file:///home/jvfnhc/Work/blood-test/shop/.work/typescript/src/bank.ts:78:52) {\n  reason: 'refused'\n}\n\nNode.js v26.13.1"
+    }
+  },
+  {
+    "bug": "big-discount",
+    "writing": {
+      "caught": false,
+      "says": ""
+    },
+    "writingWithLibraries": {
+      "caught": false,
+      "says": ""
+    },
+    "everyday": {
+      "caught": false,
+      "says": ""
+    },
+    "generatedWithLibraries": {
+      "caught": true,
+      "runs": 5,
+      "caughtIn": 5,
+      "says": "  Error: Property failed after 3 tests\n  { seed: -2035499912, path: \"2:1:0:0:0:0:0:0:0:0:0:0:0\", endOnFailure: true }\n  Counterexample: [[],1]\n  Shrunk 12 time(s)"
+    },
+    "running": {
+      "caught": false,
+      "says": "wrong 3000 total is -3000"
+    }
+  },
+  {
+    "bug": "new-status",
+    "writing": {
+      "caught": true,
+      "says": "src/shop.ts(60,42): error TS2366: Function lacks ending return statement and return type does not include 'undefined'."
+    },
+    "writingWithLibraries": {
+      "caught": false,
+      "says": ""
+    },
+    "everyday": null,
+    "generated": null,
+    "generatedWithLibraries": null,
+    "running": null
+  },
+  {
+    "bug": "missing-product",
+    "writing": {
+      "caught": true,
+      "says": "src/shop.ts(40,31): error TS2322: Type 'number | undefined' is not assignable to type 'number'.\n  Type 'undefined' is not assignable to type 'number'."
+    },
+    "writingWithLibraries": {
+      "caught": false,
+      "says": ""
+    },
+    "everyday": null,
+    "generated": null,
+    "generatedWithLibraries": null,
+    "running": null
+  },
+  {
+    "bug": "past-the-end",
+    "writing": {
+      "caught": true,
+      "says": "src/shop.ts(46,50): error TS2532: Object is possibly 'undefined'.\nsrc/shop.ts(46,70): error TS2532: Object is possibly 'undefined'."
+    },
+    "writingWithLibraries": {
+      "caught": false,
+      "says": ""
+    },
+    "everyday": null,
+    "generated": null,
+    "generatedWithLibraries": null,
+    "running": null
+  },
+  {
+    "bug": "swapped",
+    "writing": {
+      "caught": false,
+      "says": ""
+    },
+    "writingWithLibraries": {
+      "caught": false,
+      "says": ""
+    },
+    "everyday": {
+      "caught": true,
+      "says": "  Error: wrong refund\n      at SimulatedBank.refund (file:///home/jvfnhc/Work/blood-test/shop/.work/typescript/src/bank.ts:80:43)\n      at async Shop.refund (file:///home/jvfnhc/Work/blood-test/shop/.work/typescript/src/shop.ts:174:5)\n      at async TestContext.<anonymous> (file:///home/jvfnhc/Work/blood-test/shop/.work/typescript/tests/everyday.test.ts:60:3)\n      at async Test.run (node:internal/test_runner/test:1409:7)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {"
+    },
+    "generatedWithLibraries": {
+      "caught": false,
+      "runs": 5,
+      "caughtIn": 0,
+      "says": ""
+    }
+  },
+  {
+    "bug": "open-session",
+    "writing": {
+      "caught": false,
+      "says": ""
+    },
+    "writingWithLibraries": {
+      "caught": false,
+      "says": ""
+    },
+    "everyday": {
+      "caught": false,
+      "says": ""
+    },
+    "generatedWithLibraries": {
+      "caught": true,
+      "runs": 5,
+      "caughtIn": 5,
+      "says": "  Error: Property failed after 1 tests\n  { seed: -1460543216, path: \"0:0:1\", endOnFailure: true }\n  Counterexample: [[{\"delayMs\":0,\"answer\":\"refuse\"},{\"delayMs\":0,\"answer\":\"accept\"},{\"delayMs\":0,\"answer\":\"accept\"}]]\n  Shrunk 2 time(s)"
+    },
+    "running": {
+      "caught": false,
+      "says": "wrong 0 3 sessions left open"
+    }
+  },
+  {
+    "bug": "exact-limit",
+    "writing": {
+      "caught": false,
+      "says": ""
+    },
+    "writingWithLibraries": {
+      "caught": false,
+      "says": ""
+    },
+    "everyday": {
+      "caught": false,
+      "says": ""
+    },
+    "generatedWithLibraries": {
+      "caught": false,
+      "runs": 5,
+      "caughtIn": 0,
+      "says": ""
+    },
+    "running": {
+      "caught": false,
+      "says": "wrong 0 R$200.00 doesn't ship free"
+    }
+  },
+  {
+    "bug": "lost-cent",
+    "writing": {
+      "caught": false,
+      "says": ""
+    },
+    "writingWithLibraries": {
+      "caught": false,
+      "says": ""
+    },
+    "everyday": {
+      "caught": false,
+      "says": ""
+    },
+    "generatedWithLibraries": {
+      "caught": true,
+      "runs": 5,
+      "caughtIn": 5,
+      "says": "  Error: Property failed after 1 tests\n  { seed: 1283567243, path: \"0:1:2:0:0:0:0:1:0:0:0:0:1:0\", endOnFailure: true }\n  Counterexample: [37701,4]\n  Shrunk 13 time(s)"
+    },
+    "running": {
+      "caught": false,
+      "says": "wrong 1 returned 9999 of 10000"
+    }
+  },
+  {
+    "bug": "after-paying",
+    "writing": {
+      "caught": false,
+      "says": ""
+    },
+    "writingWithLibraries": {
+      "caught": false,
+      "says": ""
+    },
+    "everyday": {
+      "caught": true,
+      "says": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  2500 !== 5000\n  \n      at TestContext.<anonymous> (file:///home/jvfnhc/Work/blood-test/shop/.work/typescript/tests/everyday.test.ts:53:10)\n      at async Test.run (node:internal/test_runner/test:1409:7)"
+    },
+    "generatedWithLibraries": {
+      "caught": false,
+      "runs": 5,
+      "caughtIn": 0,
+      "says": ""
+    }
+  }
+]

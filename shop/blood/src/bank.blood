@@ -1,0 +1,103 @@
+/// The bank, and a simulated one that can be slow, lose an answer or refuse.
+namespace shop
+
+@derive(Copy, std.Eq, std.Show)
+pub enum BankError { Timeout, Refused, WrongRefund }
+
+/// An open payment session. It has to be closed.
+pub linear struct Session { id: u64 }
+
+pub shareable service Bank {
+    fn open() -> Session;
+    /// Charging twice with the same key charges once.
+    fn charge(session: Session, order: u64, key: u64, cents: u64) fails { BankError };
+    fn refund(order: u64, cents: u64) fails { BankError };
+    fn close(move session: Session);
+}
+
+/// What the simulated bank does with one request.
+@derive(Copy, std.Eq, std.Show)
+pub enum Answer { Accept, Refuse, LoseRequest, LoseAnswer }
+
+@derive(Copy)
+pub struct Step { delay_ms: u64, answer: Answer }
+
+@derive(Copy)
+pub struct Charge { order: u64, key: u64, cents: u64 }
+
+pub struct Books { steps: Vec<Step>, next: u64, charges: Vec<Charge>, refunds: Vec<Charge>, open_sessions: u64 }
+
+/// What really happened at the simulated bank.
+pub shareable service Ledger {
+    fn charged(order: u64) -> u64;
+    fn charge_count(order: u64) -> u64;
+    fn refunded(order: u64) -> u64;
+    fn open_sessions() -> u64;
+}
+
+fn sum_for(entries: [Charge], order: u64) -> u64 {
+    let sum: u64 = 0
+    for entry in entries { if entry.order == order { sum += entry.cents } }
+    sum
+}
+
+/// Follows `steps` one request at a time, then accepts everything.
+pub layer SimulatedBank(move steps: Vec<Step>): Bank, Ledger needs { std.tasks.Tasks } {
+    let books: std.sync.Mutex<Books> = new_books(move steps)
+    fn open() -> Session {
+        books.with { mut b => b.open_sessions += 1 }
+        Session { id: 1 }
+    }
+    fn close(move session: Session) {
+        let Session { id: _ } = move session
+        books.with { mut b => b.open_sessions -= 1 }
+    }
+    fn charge(session: Session, order: u64, key: u64, cents: u64) fails { BankError } {
+        let step = next_step(books)
+        wait(step.delay_ms)
+        match step.answer {
+            .Refuse => fail .Refused,
+            .LoseRequest => fail .Timeout,
+            _ => (),
+        }
+        books.with { mut b =>
+            if !b.charges.any({ c => c.key == key }) { b.charges.push(Charge { order, key, cents }) }
+        }
+        if step.answer == .LoseAnswer { fail .Timeout }
+    }
+    fn refund(order: u64, cents: u64) fails { BankError } {
+        let step = next_step(books)
+        wait(step.delay_ms)
+        if step.answer != .Accept { fail .Refused }
+        let done = books.with { mut b =>
+            let left = sum_for(b.charges, order) - sum_for(b.refunds, order)
+            if cents == 0 || cents > left { false } else {
+                b.refunds.push(Charge { order, key: 0, cents })
+                true
+            }
+        }
+        if !done { fail .WrongRefund }
+    }
+    fn charged(order: u64) -> u64 { books.with { mut b => sum_for(b.charges, order) } }
+    fn charge_count(order: u64) -> u64 { books.with { mut b => b.charges.count { c => c.order == order } } }
+    fn refunded(order: u64) -> u64 { books.with { mut b => sum_for(b.refunds, order) } }
+    fn open_sessions() -> u64 { books.with { mut b => b.open_sessions } }
+}
+
+fn new_books(move steps: Vec<Step>) -> std.sync.Mutex<Books> {
+    std.sync.Mutex.new(Books {
+        steps: move steps, next: 0, charges: Vec.new<Charge>(), refunds: Vec.new<Charge>(), open_sessions: 0,
+    })
+}
+
+fn next_step(books: std.sync.Mutex<Books>) -> Step {
+    books.with { mut b =>
+        let i = b.next
+        b.next += 1
+        if i < b.steps.len() { b.steps[i] } else { Step { delay_ms: 0, answer: .Accept } }
+    }
+}
+
+fn wait(ms: u64) needs { std.tasks.Tasks } {
+    if ms > 0 { std.tasks.sleep(std.time.millis(ms.to_i64())) ?? () }
+}

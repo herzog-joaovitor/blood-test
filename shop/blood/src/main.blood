@@ -1,0 +1,140 @@
+/// Plays out one incident and compares the shop's result with the bank's books.
+/// Prints `right`, or `wrong`, the cents lost and what happened.
+namespace shop
+
+struct Outcome { ok: bool, lost: u64, what: str }
+
+fn single(line: Line) -> Cart {
+    let lines = Vec.new<Line>()
+    lines.push(line)
+    Cart { lines: move lines }
+}
+
+fn stock_with(quantity: u64) -> Map<u64, u64> {
+    let stock = Map.new<u64, u64>()
+    stock.insert(1, quantity)
+    stock
+}
+
+fn steps_of(answers: [Answer], delay_ms: u64) -> Vec<Step> {
+    let steps = Vec.new<Step>()
+    for answer in answers { steps.push(Step { delay_ms, answer }) }
+    steps
+}
+
+const SHIRT: Line = Line { product: 1, quantity: 1, cents: 5_000 }
+
+fn try_buy(shop: std.sync.Mutex<Shop>, order: u64) -> u64 needs { Bank } {
+    try { let _ = buy(shop, order, single(SHIRT), 0)?; 1 } catch {
+        ShopError.OutOfStock => 0
+        ShopError.UnknownOrder => 0
+        ShopError.UnknownProduct => 0
+        BankError.Timeout => 0
+        BankError.Refused => 0
+        BankError.WrongRefund => 0
+    }
+}
+
+/// Two customers, one shirt. Returns how many were sold.
+fn two_customers(delay_ms: u64) -> u64 needs { std.tasks.Tasks } {
+    provide { SimulatedBank(steps_of([.Accept, .Accept], delay_ms)) } {
+        let shop = open_shop(stock_with(1))
+        defer close_shop(move shop)
+        let (a, b) = all { try_buy(shop, 1), try_buy(shop, 2) }
+        a + b
+    }
+}
+
+fn last_item() -> Outcome needs { std.tasks.Tasks } {
+    let sold = two_customers(20)
+    Outcome { ok: sold == 1, lost: SHIRT.cents, what: "sold $sold of 1" }
+}
+
+fn two_cores() -> Outcome needs { std.tasks.Tasks } {
+    for round in 1..=20_000 {
+        let sold = two_customers(0)
+        if sold != 1 { return Outcome { ok: false, lost: SHIRT.cents, what: "sold $sold of 1 in round $round" } }
+    }
+    Outcome { ok: true, lost: 0, what: "20000 rounds" }
+}
+
+fn paid_twice() -> Outcome needs { std.tasks.Tasks } {
+    provide { SimulatedBank(steps_of([.LoseAnswer], 0)) } {
+        let shop = open_shop(stock_with(1))
+        defer close_shop(move shop)
+        let _ = try_buy(shop, 7)
+        let charged = Ledger.charged(7)
+        Outcome { ok: charged == SHIRT.cents, lost: charged - SHIRT.cents, what: "charged $charged for ${SHIRT.cents}" }
+    }
+}
+
+fn failed_refund() -> Outcome needs { std.tasks.Tasks } fails { ShopError } {
+    provide { SimulatedBank(steps_of([.Accept, .Refuse], 0)) } {
+        let shop = open_shop(stock_with(1))
+        defer close_shop(move shop)
+        let _ = try_buy(shop, 7)
+        let told = try { refund(shop, 7)?; true } catch { _ => false }
+        let returned = Ledger.refunded(7)
+        let recorded = status(shop, 7)? == .Refunded
+        Outcome { ok: !recorded && !told, lost: SHIRT.cents - returned, what: "recorded as refunded, $returned returned" }
+    }
+}
+
+fn big_discount() -> Outcome {
+    let cents = total(single(SHIRT).lines, 8_000)
+    Outcome { ok: cents == 0, lost: 3_000, what: "total is $cents" }
+}
+
+fn missing_product() -> Outcome {
+    let known = try { let _ = line_for(stock_with(1), 99, 1)?; true } catch { _ => false }
+    Outcome { ok: !known, lost: 0, what: "a product that doesn't exist was priced" }
+}
+
+fn open_sessions() -> Outcome needs { std.tasks.Tasks } {
+    provide { SimulatedBank(steps_of([.Refuse, .Refuse, .Refuse], 0)) } {
+        let shop = open_shop(stock_with(1))
+        defer close_shop(move shop)
+        for order in 1..=3 { let _ = try_buy(shop, order) }
+        let left = Ledger.open_sessions()
+        Outcome { ok: left == 0, lost: 0, what: "$left sessions left open" }
+    }
+}
+
+fn exact_limit() -> Outcome {
+    Outcome { ok: ships_free(20_000), lost: 0, what: "R$200.00 doesn't ship free" }
+}
+
+fn lost_cent() -> Outcome {
+    let sum: u64 = 0
+    for share in split_refund(10_000, 3) { sum += share }
+    Outcome { ok: sum == 10_000, lost: if sum < 10_000 { 10_000 - sum } else { 0 }, what: "returned $sum of 10000" }
+}
+
+fn play(name: str) -> Option<Outcome> needs { std.tasks.Tasks } fails { ShopError } {
+    match name {
+        "last-item" => .Some(last_item()),
+        "two-cores" => .Some(two_cores()),
+        "paid-twice" => .Some(paid_twice()),
+        "failed-refund" => .Some(failed_refund()?),
+        "big-discount" => .Some(big_discount()),
+        "missing-product" => .Some(missing_product()),
+        "open-session" => .Some(open_sessions()),
+        "exact-limit" => .Some(exact_limit()),
+        "lost-cent" => .Some(lost_cent()),
+        _ => .None,
+    }
+}
+
+pub fn main() -> u8 needs { std.sys.Stdio, std.sys.Env } fails { std.sys.IoError, ShopError } {
+    let args = std.os.args()
+    let name = if args.len() > 0 { args[0].clone() } else { "" }
+    let played = provide { std.tasks.PoolTasks } { play(name)? }
+    match played {
+        .None => { std.sys.Stdio.eprintln("unknown incident: $name"); 2 },
+        .Some(o) => {
+            let line = if o.ok { "right\n" } else { "wrong ${o.lost} ${o.what}\n" }
+            std.sys.Stdio.write_out(line)?
+            0
+        },
+    }
+}

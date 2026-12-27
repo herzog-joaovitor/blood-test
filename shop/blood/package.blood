@@ -1,0 +1,7 @@
+/// A small shop: stock, payments, discounts, shipping and refunds.
+Package {
+    name: "shop"
+    src: "src"
+    entry: "shop.main"
+    test_deps: [Dep { name: "verify", source: .Blood }]
+}

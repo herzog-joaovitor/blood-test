@@ -1,0 +1,73 @@
+/// One test for each feature, with typical values and one customer at a time.
+/// The Rust and TypeScript versions have the same ones, with the same numbers.
+namespace shop
+
+fn stock_of(product: u64, quantity: u64) -> Map<u64, u64> {
+    let stock = Map.new<u64, u64>()
+    stock.insert(product, quantity)
+    stock
+}
+
+fn cart_of(line: Line) -> Cart {
+    let lines = Vec.new<Line>()
+    lines.push(line)
+    Cart { lines: move lines }
+}
+
+test "everyday: a line takes its price from the list" {
+    let prices = stock_of(1, 2_500)
+    assert line_for(prices, 1, 2)? == Line { product: 1, quantity: 2, cents: 2_500 }
+}
+
+test "everyday: a total adds the lines and takes off the discount" {
+    let lines: [Line; 2] = [Line { product: 1, quantity: 2, cents: 2_500 }, Line { product: 2, quantity: 1, cents: 1_000 }]
+    assert total(lines, 500) == 5_500
+}
+
+test "everyday: large orders ship free" {
+    assert ships_free(25_000)
+    assert !ships_free(5_000)
+}
+
+test "everyday: only a paid order can be shipped" {
+    assert can_ship(.Paid)
+    assert !can_ship(.Pending)
+    assert !can_ship(.Refunded)
+}
+
+test "everyday: a refund is split between cards" {
+    let shares = split_refund(9_000, 3)
+    assert shares.len() == 3 && shares[0] == 3_000 && shares[1] == 3_000 && shares[2] == 3_000
+}
+
+test "everyday: buying charges the customer and takes the stock" {
+    provide { std.tasks.Tasks.Deterministic, SimulatedBank(Vec.new<Step>()) } {
+        let shop = open_shop(stock_of(1, 10))
+        defer close_shop(move shop)
+        assert buy(shop, 7, cart_of(Line { product: 1, quantity: 2, cents: 2_500 }), 0)? == 5_000
+        assert Ledger.charged(7) == 5_000
+        assert in_stock(shop, 1) == 8
+        assert status(shop, 7)? == .Paid
+    }
+}
+
+test "everyday: an extra item at the till is paid for" {
+    provide { std.tasks.Tasks.Deterministic, SimulatedBank(Vec.new<Step>()) } {
+        let shop = open_shop(stock_of(1, 10))
+        defer close_shop(move shop)
+        let line = Line { product: 1, quantity: 1, cents: 2_500 }
+        assert buy_with_extra(shop, 7, cart_of(line), line)? == 5_000
+        assert in_stock(shop, 1) == 8
+    }
+}
+
+test "everyday: a refund gives the money back" {
+    provide { std.tasks.Tasks.Deterministic, SimulatedBank(Vec.new<Step>()) } {
+        let shop = open_shop(stock_of(1, 10))
+        defer close_shop(move shop)
+        let _ = buy(shop, 7, cart_of(Line { product: 1, quantity: 2, cents: 2_500 }), 0)?
+        refund(shop, 7)?
+        assert Ledger.refunded(7) == 5_000
+        assert status(shop, 7)? == .Refunded
+    }
+}

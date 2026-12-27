@@ -16,7 +16,9 @@
     "test": "vitest run",
     "test:browser": "playwright test",
     "engine": "scripts/build-engine.sh",
-    "benchmark": "tsx bench/run.ts"
+    "benchmark": "tsx bench/run.ts",
+    "bugs": "tsx shop/run.ts",
+    "tokens": "tsx shop/tokens.ts"
   },
   "dependencies": {
     "@fontsource-variable/red-hat-display": "^6.0.0",

@@ -14,5 +14,5 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["standard", "blood", "shared", "compare", "bench", "tests", "*.ts"]
+  "include": ["standard", "blood", "shared", "compare", "bench", "tests", "shop/*.ts", "*.ts"]
 }

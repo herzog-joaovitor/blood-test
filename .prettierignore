@@ -5,3 +5,7 @@ package-lock.json
 test-results
 playwright-report
 .blood
+shop/.work
+shop/rust
+shop/blood
+shop/results
