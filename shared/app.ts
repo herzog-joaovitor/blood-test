@@ -63,7 +63,7 @@ export function start(name: string, about: string, worker: Worker) {
         'header',
         { class: 'app-head' },
         h('h1', {}, name),
-        h('p', {}, about, ' ', h('a', { href: '../' }, 'Race the two versions')),
+        h('p', {}, about, ' ', h('a', { href: '../speed/' }, 'Race the two versions')),
       ),
       h('div', { class: 'controls' }, h('label', {}, 'Orders in the file', size), button),
       status,

@@ -6,6 +6,8 @@ export default defineConfig({
   build: {
     target: 'es2023',
     assetsInlineLimit: 0,
-    rollupOptions: { input: ['index.html', 'standard/index.html', 'blood/index.html'] },
+    rollupOptions: {
+      input: ['index.html', 'speed/index.html', 'standard/index.html', 'blood/index.html'],
+    },
   },
 })

@@ -1,0 +1,57 @@
+{
+  "machine": "13th Gen Intel(R) Core(TM) i7-13700H",
+  "rounds": 10,
+  "milliseconds": {
+    "blood": {
+      "check": {
+        "middle": 68,
+        "lowest": 59,
+        "highest": 154
+      },
+      "test": {
+        "middle": 1885,
+        "lowest": 1760,
+        "highest": 1972
+      },
+      "run": {
+        "middle": 554,
+        "lowest": 506,
+        "highest": 651
+      }
+    },
+    "rust": {
+      "check": {
+        "middle": 116,
+        "lowest": 101,
+        "highest": 147
+      },
+      "test": {
+        "middle": 241,
+        "lowest": 211,
+        "highest": 264
+      },
+      "run": {
+        "middle": 243,
+        "lowest": 192,
+        "highest": 294
+      }
+    },
+    "typescript": {
+      "check": {
+        "middle": 599,
+        "lowest": 588,
+        "highest": 694
+      },
+      "test": {
+        "middle": 131,
+        "lowest": 120,
+        "highest": 147
+      },
+      "run": {
+        "middle": 68,
+        "lowest": 59,
+        "highest": 72
+      }
+    }
+  }
+}

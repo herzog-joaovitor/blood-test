@@ -63,3 +63,28 @@ jobs:
       - run: npm ci
       - run: npm run engine
       - run: npm test
+  bugs:
+    # Plants every bug in every language again and compares with the published results.
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      BLOOD_VERSION: 0.0.25
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install Blood, checked against its published checksum
+        run: |
+          file=blood-$BLOOD_VERSION-linux-x86_64.tar.gz
+          gh release download "v$BLOOD_VERSION" --repo anomalyco/blood --dir "$RUNNER_TEMP" \
+            --pattern "$file" --pattern SHA256SUMS.txt
+          cd "$RUNNER_TEMP"
+          grep "  $file\$" SHA256SUMS.txt | sha256sum --check
+          mkdir blood && tar -xzf "$file" -C blood
+          echo "$RUNNER_TEMP/blood" >> "$GITHUB_PATH"
+      - run: rustup toolchain install 1.101.0 --profile minimal --component clippy && rustup default 1.101.0
+      - run: npm ci
+      - run: npx tsx shop/run.ts --check

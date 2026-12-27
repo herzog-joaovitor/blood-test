@@ -75,7 +75,7 @@
     },
     "running": {
       "caught": true,
-      "says": "wrong 5000 recorded as refunded, 0 returned\n\nfile:///home/jvfnhc/Work/blood-test/shop/.work/typescript/src/bank.ts:78\n    if ((await this.#answer()) !== 'accept') throw new BankError('refused')\n                                                   ^\n\nBankError: refused\n    at SimulatedBank.refund (file:///home/jvfnhc/Work/blood-test/shop/.work/typescript/src/bank.ts:78:52) {\n  reason: 'refused'\n}\n\nNode.js v26.13.1"
+      "says": "wrong 5000 recorded as refunded, 0 returned\n\nfile://src/bank.ts:78\n    if ((await this.#answer()) !== 'accept') throw new BankError('refused')\n                                                   ^\n\nBankError: refused\n    at SimulatedBank.refund (file://src/bank.ts:78:52) {\n  reason: 'refused'\n}\n\nNode.js v26.13.1"
     }
   },
   {
@@ -160,7 +160,7 @@
     },
     "everyday": {
       "caught": true,
-      "says": "  Error: wrong refund\n      at SimulatedBank.refund (file:///home/jvfnhc/Work/blood-test/shop/.work/typescript/src/bank.ts:80:43)\n      at async Shop.refund (file:///home/jvfnhc/Work/blood-test/shop/.work/typescript/src/shop.ts:174:5)\n      at async TestContext.<anonymous> (file:///home/jvfnhc/Work/blood-test/shop/.work/typescript/tests/everyday.test.ts:60:3)\n      at async Test.run (node:internal/test_runner/test:1409:7)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {"
+      "says": "  Error: wrong refund\n      at SimulatedBank.refund (file://src/bank.ts:80:43)\n      at async Shop.refund (file://src/shop.ts:174:5)\n      at async TestContext.<anonymous> (file://tests/everyday.test.ts:60:3)\n      at async Test.run (node:internal/test_runner/test:1409:7)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {"
     },
     "generatedWithLibraries": {
       "caught": false,
@@ -256,7 +256,7 @@
     },
     "everyday": {
       "caught": true,
-      "says": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  2500 !== 5000\n  \n      at TestContext.<anonymous> (file:///home/jvfnhc/Work/blood-test/shop/.work/typescript/tests/everyday.test.ts:53:10)\n      at async Test.run (node:internal/test_runner/test:1409:7)"
+      "says": "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  2500 !== 5000\n  \n      at TestContext.<anonymous> (file://tests/everyday.test.ts:53:10)\n      at async Test.run (node:internal/test_runner/test:1409:7)"
     },
     "generatedWithLibraries": {
       "caught": false,

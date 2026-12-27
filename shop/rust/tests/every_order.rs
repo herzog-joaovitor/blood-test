@@ -1,4 +1,4 @@
-//! Tries every order in which two customers can reach the shop, using `loom`.
+//! Tries the orders in which two customers can reach the shop, with up to two interruptions, using `loom`.
 //! Run with `RUSTFLAGS="--cfg loom" cargo test --test every_order --release`.
 #![cfg(loom)]
 

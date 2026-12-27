@@ -1,0 +1,32 @@
+/// Checks the "cancel an order" task. The sessions never see this file.
+namespace shop
+
+test "hidden: cancelling gives back the money and the items" {
+    provide { std.tasks.Tasks.Deterministic, SimulatedBank(Vec.new<Step>()) } {
+        let shop = open_shop(stock_of(1, 10))
+        defer close_shop(move shop)
+        let _ = buy(shop, 7, cart_of(Line { product: 1, quantity: 2, cents: 2_500 }), 0)?
+        cancel(shop, 7)?
+        assert Ledger.refunded(7) == 5_000
+        assert in_stock(shop, 1) == 10
+        assert status(shop, 7)? == .Cancelled
+        assert !can_ship(.Cancelled)
+        let again = try { cancel(shop, 7)?; true } catch { _ => false }
+        assert !again
+        assert in_stock(shop, 1) == 10 && Ledger.refunded(7) == 5_000
+    }
+}
+
+test "hidden: a refused refund cancels nothing" {
+    let steps = Vec.new<Step>()
+    steps.push(Step { delay_ms: 0, answer: .Accept })
+    steps.push(Step { delay_ms: 0, answer: .Refuse })
+    provide { std.tasks.Tasks.Deterministic, SimulatedBank(move steps) } {
+        let shop = open_shop(stock_of(1, 10))
+        defer close_shop(move shop)
+        let _ = buy(shop, 7, cart_of(Line { product: 1, quantity: 2, cents: 2_500 }), 0)?
+        let done = try { cancel(shop, 7)?; true } catch { _ => false }
+        assert !done
+        assert status(shop, 7)? == .Paid && in_stock(shop, 1) == 8
+    }
+}

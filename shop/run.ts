@@ -1,11 +1,13 @@
 /**
  * Plants every bug in every version of the shop and records which stage catches it.
  * `npx tsx shop/run.ts [language]` writes shop/results/<language>.json. Needs Blood and Rust.
+ * With `--check` it writes nothing, and fails if a bug is no longer caught where the results say.
  */
 import { execFile } from 'node:child_process'
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { availableParallelism } from 'node:os'
 import { join } from 'node:path'
+import { verdict } from '../home/score'
 import { bugs, languages, type Language } from './bugs'
 
 const root = import.meta.dirname
@@ -40,7 +42,7 @@ const run = (cwd: string, command: string, args: string[], env: Record<string, s
       { cwd, env: { ...process.env, NO_COLOR: '1', ...env }, timeout: 120_000 },
       (error, out, err) => {
         const code = error ? (typeof error.code === 'number' ? error.code : 1) : 0
-        done({ code, text: `${out}\n${err}` })
+        done({ code, text: `${out}\n${err}`.replaceAll(`${cwd}/`, '') })
       },
     )
   })
@@ -228,6 +230,9 @@ async function tryBug(
   }
 }
 
+const checking = process.argv.includes('--check')
+const problems: string[] = []
+
 async function tryLanguage(language: Language) {
   const dir = join(root, '.work', language)
   rmSync(dir, { recursive: true, force: true })
@@ -248,12 +253,23 @@ async function tryLanguage(language: Language) {
   ]
   if (clean.everyday === null || wrong.some((answer) => answer?.caught))
     throw new Error(`${language}: the shop without bugs fails: ${JSON.stringify(clean)}`)
-  mkdirSync(join(root, 'results'), { recursive: true })
-  writeFileSync(join(root, 'results', `${language}.json`), `${JSON.stringify(results, null, 2)}\n`)
+  const file = join(root, 'results', `${language}.json`)
+  if (checking) {
+    const published = JSON.parse(readFileSync(file, 'utf8')) as Result[]
+    for (const [i, result] of results.entries())
+      for (const libraries of [false, true]) {
+        const [now, before] = [result, published[i]!].map((r) => verdict(r, libraries).stage)
+        if (now !== before)
+          problems.push(`${language}, ${result.bug}: published as ${before}, now ${now}`)
+      }
+  } else {
+    mkdirSync(join(root, 'results'), { recursive: true })
+    writeFileSync(file, `${JSON.stringify(results, null, 2)}\n`)
+  }
   return results
 }
 
-const asked = process.argv.slice(2) as Language[]
+const asked = process.argv.slice(2).filter((word) => word !== '--check') as Language[]
 if (availableParallelism() < 4)
   console.warn('Few processor cores: bug 2 may not show up when running.')
 await Promise.all(
@@ -281,3 +297,8 @@ await Promise.all(
     }
   }),
 )
+if (checking)
+  console.log(
+    problems.length ? problems.join('\n') : '\nEvery bug is caught where the results say.',
+  )
+process.exitCode = problems.length ? 1 : 0
