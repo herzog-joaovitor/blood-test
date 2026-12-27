@@ -5,7 +5,7 @@
  */
 import { execFile } from 'node:child_process'
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { availableParallelism } from 'node:os'
+import { availableParallelism, homedir } from 'node:os'
 import { join } from 'node:path'
 import { verdict } from '../home/score'
 import { bugs, languages, type Language } from './bugs'
@@ -42,7 +42,13 @@ const run = (cwd: string, command: string, args: string[], env: Record<string, s
       { cwd, env: { ...process.env, NO_COLOR: '1', ...env }, timeout: 120_000 },
       (error, out, err) => {
         const code = error ? (typeof error.code === 'number' ? error.code : 1) : 0
-        done({ code, text: `${out}\n${err}`.replaceAll(`${cwd}/`, '').replaceAll(cwd, '.') })
+        done({
+          code,
+          text: `${out}\n${err}`
+            .replaceAll(`${cwd}/`, '')
+            .replaceAll(cwd, '.')
+            .replaceAll(homedir(), '~'),
+        })
       },
     )
   })
