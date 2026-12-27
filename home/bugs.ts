@@ -38,7 +38,9 @@ const resultOf = (language: Language, bug: string) => results[language].find((r)
 const spoken = (says: string) => {
   const wrong = /^wrong \d+ (.*)/.exec(says)
   if (wrong) return `The finished program: ${wrong[1]}.`
-  return says === 'right' ? "It didn't show up in 20,000 tries of the finished program." : says
+  return says === 'right'
+    ? "It didn't show up in 20,000 tries on the test computer. On GitHub's, the finished program sold 2 of 1 in round 5,824."
+    : says
 }
 
 /** One language: a tube that fills as far as the bug gets. */

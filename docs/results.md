@@ -69,8 +69,7 @@ version of the finished program was used to measure it, or that the loss isn't m
 - **Generated tests make the difference.** Bugs 1, 3, 5 and 12 were found by random values and random timing. Blood has both
   built in. In Rust and TypeScript they come from a library.
 - **Blood missed bug 2.** Its simulated timing only switches between tasks where one waits, so two processor cores never
-  meet. Its finished program did sell the shirt twice. Rust's `loom` tries the orders in which two threads can meet, with up to two interruptions, and found it. Rust's finished program
-  didn't show the bug in 20,000 tries, which doesn't mean that it can't.
+  meet. Its finished program did sell the shirt twice. Rust's `loom` tries the orders in which two threads can meet, with up to two interruptions, and found it. Rust's finished program didn't show the bug in 20,000 tries on the test computer, but on GitHub's it sold the shirt twice in round 5,824.
 - **Bug 11 got past everything.** 200 random amounts out of 100,001 rarely include the exact limit.
 - **Blood stops on wrong sums.** If bugs 1 and 5 had reached customers, the finished Blood program would have stopped with an
   error. Rust, as it is normally built for release, carried on: in bug 5 the total became 18,446,744,073,709,548,616 cents. One setting
