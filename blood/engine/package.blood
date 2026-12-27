@@ -1,0 +1,9 @@
+/// The sales engine: opens a CSV of orders and answers filters, compiled to WebAssembly.
+/// It asks for no host services and contains no `std.Unsafe`.
+Package {
+    name: "sales"
+    src: "src"
+    entry: "sales.root"
+    caps: []
+    ffi: Ffi { symbols: ["sales_*"] }
+}

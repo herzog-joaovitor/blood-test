@@ -1,0 +1,65 @@
+name: Tests
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm test
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium firefox
+      - run: npm run test:browser
+  engine:
+    # Builds the Blood engine from source and runs its own tests, then the shared ones against it.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      BLOOD_VERSION: 0.0.25
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install Blood, checked against its published checksum
+        run: |
+          file=blood-$BLOOD_VERSION-linux-x86_64.tar.gz
+          gh release download "v$BLOOD_VERSION" --repo anomalyco/blood --dir "$RUNNER_TEMP" \
+            --pattern "$file" --pattern SHA256SUMS.txt
+          cd "$RUNNER_TEMP"
+          grep "  $file\$" SHA256SUMS.txt | sha256sum --check
+          mkdir blood && tar -xzf "$file" -C blood
+          echo "$RUNNER_TEMP/blood" >> "$GITHUB_PATH"
+      - run: sudo apt-get update && sudo apt-get install -y clang lld
+      - run: blood test && blood lint
+        working-directory: blood/engine
+      - run: npm ci
+      - run: npm run engine
+      - run: npm test

@@ -1,0 +1,7 @@
+node_modules
+dist
+test-results
+playwright-report
+.blood
+bench/control/*.wasm
+dist-bench

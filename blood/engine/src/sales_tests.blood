@@ -1,0 +1,53 @@
+namespace sales
+
+fn b(text: str) -> Vec<u8> { std.bytes.of_str(text) }
+
+test "whole numbers: only digits, at most nine" {
+    assert whole(b("0")) == 0
+    assert whole(b("999999999")) == 999_999_999
+    assert whole(b("1000000000")) == BAD
+    assert whole(b("")) == BAD
+    assert whole(b("-1")) == BAD
+    assert whole(b("12a")) == BAD
+}
+
+test "money: exactly two decimals" {
+    assert cents(b("1234.50")) == 123_450
+    assert cents(b("0.05")) == 5
+    assert cents(b("9999999.99")) == 999_999_999
+    assert cents(b("1.5")) == BAD
+    assert cents(b("1,50")) == BAD
+    assert cents(b(".50")) == BAD
+}
+
+test "dates: real months, years 2000 to 2049" {
+    assert date(b("2025-03-09")) == 20_250_309
+    assert date(b("2025-13-01")) == BAD
+    assert date(b("2025-00-10")) == BAD
+    assert date(b("1999-12-31")) == BAD
+    assert date(b("2050-01-01")) == BAD
+    assert date(b("09/03/2025")) == BAD
+}
+
+test "months count from January 2000" {
+    assert month_of(20_000_131) == 0
+    assert month_of(20_491_231) == MONTHS - 1
+}
+
+test "search ignores case, with accents" {
+    assert contains(b("Maria Conceição"), b("conceição"))
+    assert contains(b("ÂNGELA GONÇALVES"), b("ângela gonç"))
+    assert contains(b("anything"), b(""))
+    assert !contains(b("Ana"), b("anna"))
+    assert !contains(b("Ana"), b("n a"))
+}
+
+test "lines are counted with or without a final line break" {
+    assert count_lines(b("a\nb")) == 2
+    assert count_lines(b("a\nb\n")) == 3
+}
+
+test "any number typed as digits reads back the same" (seed: u64, mut t: std.Tape) {
+    let n = t.pick(1_000_000_000)
+    assert whole(b("$n")).to_u64() == n
+}

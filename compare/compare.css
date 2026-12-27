@@ -1,0 +1,265 @@
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 2rem;
+  justify-content: space-between;
+  align-items: baseline;
+  max-width: 82rem;
+  margin: auto;
+  padding: 1.25rem clamp(1rem, 4vw, 3rem) 0;
+}
+.mark {
+  font:
+    800 1.15rem 'Red Hat Display Variable',
+    sans-serif;
+}
+.top nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  font-size: 0.9375rem;
+}
+.page {
+  max-width: 82rem;
+  margin: auto;
+  padding: clamp(1.75rem, 4vw, 3.5rem) clamp(1rem, 4vw, 3rem) 4rem;
+  display: grid;
+  gap: clamp(3rem, 7vw, 6rem);
+}
+.page > * {
+  min-width: 0;
+}
+
+.race {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.5rem clamp(1.5rem, 4vw, 4rem);
+}
+.race > .filters,
+.panels {
+  grid-column: 1 / -1;
+}
+.intro {
+  display: grid;
+  gap: 1rem;
+  align-content: start;
+}
+.intro h1 {
+  font-size: clamp(2rem, 4.2vw, 3.4rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.intro p {
+  max-width: 34rem;
+}
+
+/* The tubes: a cap in the version's colour, and a level that shows how much of the file is read. */
+.tubes {
+  display: grid;
+  gap: 1.25rem;
+  align-content: center;
+}
+.tube {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: end;
+  gap: 0.4rem 1rem;
+}
+.tube.standard,
+.panel.standard {
+  --own: var(--standard);
+}
+.tube.blood,
+.panel.blood {
+  --own: var(--blood);
+}
+.tube-name span {
+  color: var(--soft);
+}
+.tube-name strong {
+  font:
+    700 1.25rem 'Red Hat Display Variable',
+    sans-serif;
+}
+.clock {
+  font:
+    700 clamp(1.5rem, 3vw, 2.25rem) / 1 'Red Hat Display Variable',
+    sans-serif;
+}
+.glass {
+  grid-column: 1 / -1;
+  position: relative;
+  height: 2.75rem;
+  margin-left: 1.5rem;
+  background: var(--sheet);
+  border: 2px solid var(--ink);
+  border-left: 0;
+  border-radius: 0 1.4rem 1.4rem 0;
+}
+.glass::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset: -7px auto -7px -1.5rem;
+  width: 2.5rem;
+  background: var(--own);
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+}
+.fill {
+  position: absolute;
+  inset: 3px 3px 3px 0;
+  border-radius: 0 1.1rem 1.1rem 0;
+  background: var(--own);
+  clip-path: inset(0 calc(100% - var(--level, 0) * 100%) 0 0);
+}
+.tubes .status {
+  min-height: 3em;
+}
+
+.panels {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.5rem;
+}
+.panel {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: 0.6rem;
+}
+.panel h2 {
+  font-size: 1.125rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.panel h2::before {
+  content: '';
+  width: 0.85rem;
+  height: 0.85rem;
+  border-radius: 3px;
+  background: var(--own);
+}
+.panel .dashboard {
+  min-height: 14rem;
+}
+
+.report {
+  display: grid;
+  gap: 2rem;
+}
+.report-head {
+  display: grid;
+  gap: 0.75rem;
+  max-width: 44rem;
+}
+.report-head h2 {
+  font-size: clamp(1.75rem, 3.5vw, 2.6rem);
+  font-weight: 800;
+}
+.report table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--sheet);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.report th,
+.report td {
+  text-align: left;
+  font-weight: 400;
+  padding: 0.7rem clamp(0.75rem, 2vw, 1.5rem);
+  vertical-align: baseline;
+}
+.report thead th {
+  font-weight: 700;
+  border-bottom: 3px solid var(--line);
+}
+.report thead .standard {
+  border-color: var(--standard);
+}
+.report thead .blood {
+  border-color: var(--blood);
+}
+.report thead .control {
+  border-color: var(--control);
+}
+.report tbody tr:not(.group) {
+  border-top: 1px solid var(--line);
+}
+.report .group th {
+  font:
+    700 1.125rem 'Red Hat Display Variable',
+    sans-serif;
+  padding-top: 1.75rem;
+}
+.report small {
+  display: block;
+  font-size: 0.875rem;
+  color: var(--soft);
+}
+.best {
+  font-weight: 700 !important;
+}
+.flag {
+  margin-left: 0.6rem;
+  padding: 0.1rem 0.5rem;
+  border-radius: 4px;
+  background: #dcebdf;
+  color: #1d5a34;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+.findings {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  gap: 2rem clamp(1.5rem, 4vw, 4rem);
+}
+.findings h3 {
+  font-size: 1.25rem;
+  font-weight: 700;
+  margin-bottom: 0.4rem;
+}
+.findings p {
+  max-width: 38rem;
+}
+
+@media (max-width: 52rem) {
+  .race,
+  .panels {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 40rem) {
+  .report thead {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+  .report tr {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    padding: 0.7rem 1rem;
+  }
+  .report tr th {
+    grid-column: 1 / -1;
+    font-weight: 600;
+  }
+  .report .group th {
+    padding-top: 0.75rem;
+  }
+  .report tr > * {
+    padding: 0.15rem 0;
+  }
+  .report td::before {
+    content: attr(data-label);
+    display: block;
+    font-size: 0.8125rem;
+    font-weight: 400;
+    color: var(--soft);
+  }
+  .flag {
+    display: block;
+    width: fit-content;
+    margin: 0.15rem 0 0;
+  }
+}

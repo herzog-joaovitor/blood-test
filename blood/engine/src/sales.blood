@@ -1,0 +1,367 @@
+/// A CSV of orders in, totals out. The page owns the memory and lends it as slices, so this file
+/// keeps no state between calls. `bench/control/engine.c` is the same program in C.
+namespace sales
+
+pub const FIELDS: u64 = 8
+/// Longest number accepted, so that no sum below can overflow.
+pub const MAX_DIGITS: u64 = 9
+pub const BAD: u32 = 0xffff_ffff
+
+pub const FIRST_YEAR: u32 = 2000
+pub const MONTHS: u64 = 600
+
+// ── Reading values ────────────────────────────────────────────────────────────────────────────
+
+/// Whole number, or `BAD`.
+pub fn whole(text: [u8]) -> u32 {
+    if text.len() == 0 || text.len() > MAX_DIGITS { return BAD }
+    let n: u32 = 0
+    for c in text {
+        if c < '0' || c > '9' { return BAD }
+        n = n * 10 + (c - '0').to_u32()
+    }
+    n
+}
+
+/// `1234.50` as 123450 cents, or `BAD`. Exactly two decimals.
+pub fn cents(text: [u8]) -> u32 {
+    let len = text.len()
+    if len < 4 || len > MAX_DIGITS + 1 { return BAD }
+    if text[len - 3] != '.' { return BAD }
+    let units = whole(text[0..len - 3])
+    let rest = whole(text[len - 2..len])
+    if units == BAD || rest == BAD { return BAD }
+    units * 100 + rest
+}
+
+/// `2025-03-09` as 20250309, or `BAD`.
+pub fn date(text: [u8]) -> u32 {
+    if text.len() != 10 { return BAD }
+    if text[4] != '-' || text[7] != '-' { return BAD }
+    let y = whole(text[0..4])
+    let m = whole(text[5..7])
+    let d = whole(text[8..10])
+    if y == BAD || m == BAD || d == BAD { return BAD }
+    if y < FIRST_YEAR || y >= FIRST_YEAR + 50 { return BAD }
+    if m < 1 || m > 12 || d < 1 || d > 31 { return BAD }
+    y * 10000 + m * 100 + d
+}
+
+pub fn month_of(day: u32) -> u64 {
+    ((day / 10000 - FIRST_YEAR) * 12 + day / 100 % 100 - 1).to_u64()
+}
+
+// ── Repeated text ─────────────────────────────────────────────────────────────────────────────
+
+@overflow(wrap)
+priv fn hash(text: [u8]) -> u32 {
+    let h: u32 = 0x811c_9dc5
+    for c in text { h = (h ^ c.to_u32()) * 0x0100_0193 }
+    h ^ (h >> 15)
+}
+
+priv fn same(a: [u8], b: [u8]) -> bool {
+    if a.len() != b.len() { return false }
+    for i in 0..a.len() {
+        if a[i] != b[i] { return false }
+    }
+    true
+}
+
+/// The number that stands for `data[lo..hi]`, giving a new one to text not seen before.
+/// `names` holds the start and end of each text; `table` has twice as many slots as `names` has
+/// texts, so there is always a free one. `BAD` when `names` is full.
+priv fn intern(data: [u8], lo: u64, hi: u64, mut names: [u32], mut table: [u32], mut count: u32) -> u32 {
+    let text = data[lo..hi]
+    let mask = table.len() - 1
+    let slot = hash(text).to_u64() & mask
+    while table[slot] != 0 {
+        let id = table[slot] - 1
+        let at = id.to_u64() * 2
+        if same(text, data[names[at].to_u64()..names[at + 1].to_u64()]) { return id }
+        slot = (slot + 1) & mask
+    }
+    let next = count.to_u64() * 2
+    if next >= names.len() { return BAD }
+    names[next] = lo.to_u32()
+    names[next + 1] = hi.to_u32()
+    count += 1
+    table[slot] = count
+    count - 1
+}
+
+// ── Opening a file ────────────────────────────────────────────────────────────────────────────
+
+/// The most rows the file can have, to size the columns.
+@export("sales_count_lines")
+pub fn count_lines(data: [u8]) -> u32 {
+    let n: u32 = 1
+    for c in data {
+        if c == '\n' { n += 1 }
+    }
+    n
+}
+
+/// Where the reading stands, kept by the page between calls: position in the file, rows kept, rows
+/// skipped, and how many states, categories, products and customers were seen.
+pub const POSITION: u64 = 0
+pub const ROWS: u64 = 1
+pub const SKIPPED: u64 = 2
+pub const COUNTS: u64 = 3
+
+/// Reads rows into columns until `until`, then returns whether there is more. The page asks for a
+/// piece at a time: browsers swap in their fastest version of this function between calls.
+/// Quoted text is unescaped in place, which is why `data` is `mut`. The tables start as zeros.
+@export("sales_open")
+pub fn open(
+    mut data: [u8],
+    mut orders: [u32],
+    mut days: [u32],
+    mut states: [u32],
+    mut customers: [u32],
+    mut categories: [u32],
+    mut products: [u32],
+    mut units: [u32],
+    mut prices: [u32],
+    mut state_names: [u32],
+    mut category_names: [u32],
+    mut product_names: [u32],
+    mut customer_names: [u32],
+    mut state_table: [u32],
+    mut category_table: [u32],
+    mut product_table: [u32],
+    mut customer_table: [u32],
+    mut progress: [u32],
+    until: u32,
+) -> bool {
+    let state_count = progress[COUNTS]
+    let category_count = progress[COUNTS + 1]
+    let product_count = progress[COUNTS + 2]
+    let customer_count = progress[COUNTS + 3]
+
+    let lo: [u64; 8] = [0; 8]
+    let hi: [u64; 8] = [0; 8]
+    let size = data.len()
+    let pos = progress[POSITION].to_u64()
+    let row = progress[ROWS].to_u64()
+    let skipped = progress[SKIPPED]
+    let header = pos == 0
+    let stop = std.num.min(size, until.to_u64())
+
+    while pos < stop {
+        // One row: find where each field starts and ends.
+        let field: u64 = 0
+        let row_start = pos
+        let ended = false
+        while !ended {
+            let from = pos
+            let to = pos
+            if pos < size && data[pos] == '"' {
+                from = pos + 1
+                to = from
+                pos += 1
+                while pos < size {
+                    let c = data[pos]
+                    if c == '"' {
+                        if pos + 1 < size && data[pos + 1] == '"' {
+                            pos += 1
+                        } else {
+                            pos += 1
+                            break
+                        }
+                    }
+                    if to != pos { data[to] = c }
+                    to += 1
+                    pos += 1
+                }
+                while pos < size && data[pos] != ',' && data[pos] != '\n' { pos += 1 }
+            } else {
+                while pos < size {
+                    let c = data[pos]
+                    if c == ',' || c == '\n' { break }
+                    pos += 1
+                }
+                to = pos
+                if to > from && data[to - 1] == '\r' && (pos == size || data[pos] == '\n') { to -= 1 }
+            }
+            if field < FIELDS {
+                lo[field] = from
+                hi[field] = to
+            }
+            field += 1
+            ended = pos >= size || data[pos] == '\n'
+            pos += 1
+        }
+
+        if header {
+            header = false
+            continue
+        }
+        if field == 1 && hi[0] == lo[0] && data[row_start] != '"' { continue }
+        if field != FIELDS {
+            skipped += 1
+            continue
+        }
+
+        let order = whole(data[lo[0]..hi[0]])
+        let day = date(data[lo[1]..hi[1]])
+        let count = whole(data[lo[6]..hi[6]])
+        let price = cents(data[lo[7]..hi[7]])
+        if order == BAD || day == BAD || count == BAD || price == BAD {
+            skipped += 1
+            continue
+        }
+        let state = intern(data, lo[2], hi[2], mut state_names, mut state_table, mut state_count)
+        let customer = intern(data, lo[3], hi[3], mut customer_names, mut customer_table, mut customer_count)
+        let category = intern(data, lo[4], hi[4], mut category_names, mut category_table, mut category_count)
+        let product = intern(data, lo[5], hi[5], mut product_names, mut product_table, mut product_count)
+        if state == BAD || customer == BAD || category == BAD || product == BAD {
+            skipped += 1
+            continue
+        }
+        orders[row] = order
+        days[row] = day
+        states[row] = state
+        customers[row] = customer
+        categories[row] = category
+        products[row] = product
+        units[row] = count
+        prices[row] = price
+        row += 1
+    }
+
+    pos = std.num.min(pos, size)
+    progress[POSITION] = pos.to_u32()
+    progress[ROWS] = row.to_u32()
+    progress[SKIPPED] = skipped
+    progress[COUNTS] = state_count
+    progress[COUNTS + 1] = category_count
+    progress[COUNTS + 2] = product_count
+    progress[COUNTS + 3] = customer_count
+    pos < size
+}
+
+// ── Answering a filter ────────────────────────────────────────────────────────────────────────
+
+/// One byte of UTF-8 text in lower case, for the Latin letters used in Portuguese and English.
+/// Accented capitals are the byte 0xC3 followed by 0x80 to 0x9E, except 0x97, the sign ×.
+priv fn lower(c: u8, before: u8) -> u8 {
+    if c >= 'A' && c <= 'Z' { return c + 32 }
+    if before == 0xc3 && c >= 0x80 && c <= 0x9e && c != 0x97 { return c + 32 }
+    c
+}
+
+/// Whether `text` contains `wanted`, ignoring case. `wanted` is already in lower case.
+pub fn contains(text: [u8], wanted: [u8]) -> bool {
+    if wanted.len() == 0 { return true }
+    if wanted.len() > text.len() { return false }
+    for start in 0..text.len() - wanted.len() + 1 {
+        let i: u64 = 0
+        while i < wanted.len() {
+            let at = start + i
+            let before: u8 = if at > 0 { text[at - 1] } else { 0 }
+            if lower(text[at], before) != wanted[i] { break }
+            i += 1
+        }
+        if i == wanted.len() { return true }
+    }
+    false
+}
+
+/// Adds up the rows that match. `state` and `category` are `BAD` for "all". `totals`
+/// receives orders, units and revenue in cents; the `by_` slices receive revenue. All of them must
+/// start as zeros. `top` receives the rows of the largest orders, largest first. Returns how many of
+/// `top` are filled.
+@export("sales_query")
+pub fn query(
+    data: [u8],
+    days: [u32],
+    states: [u32],
+    customers: [u32],
+    categories: [u32],
+    products: [u32],
+    units: [u32],
+    prices: [u32],
+    customer_names: [u32],
+    state: u32,
+    category: u32,
+    wanted: [u8],
+    mut totals: [u64],
+    mut by_month: [u64],
+    mut by_state: [u64],
+    mut by_category: [u64],
+    mut by_product: [u64],
+    mut top: [u32],
+    mut top_value: [u64],
+) -> u32 {
+    // Each customer is checked once, however many orders they have.
+    let chosen: Vec<u8> = Vec.filled(customer_names.len() / 2, 1)
+    if wanted.len() > 0 {
+        for i in 0..chosen.len() {
+            let name = data[customer_names[i * 2].to_u64()..customer_names[i * 2 + 1].to_u64()]
+            chosen[i] = if contains(name, wanted) { 1 } else { 0 }
+        }
+    }
+
+    let filled: u64 = 0
+    for row in 0..days.len() {
+        if state != BAD && states[row] != state { continue }
+        if category != BAD && categories[row] != category { continue }
+        if chosen[customers[row].to_u64()] == 0 { continue }
+        let value = units[row].to_u64() * prices[row].to_u64()
+        totals[0] += 1
+        totals[1] += units[row].to_u64()
+        totals[2] += value
+        by_month[month_of(days[row])] += value
+        by_state[states[row].to_u64()] += value
+        by_category[categories[row].to_u64()] += value
+        by_product[products[row].to_u64()] += value
+
+        if filled == top.len() && (filled == 0 || value <= top_value[filled - 1]) { continue }
+        let at = if filled < top.len() { filled } else { filled - 1 }
+        while at > 0 && top_value[at - 1] < value {
+            top[at] = top[at - 1]
+            top_value[at] = top_value[at - 1]
+            at -= 1
+        }
+        top[at] = row.to_u32()
+        top_value[at] = value
+        if filled < top.len() { filled += 1 }
+    }
+    filled.to_u32()
+}
+
+/// Entry point that keeps the exported functions in the module. The page never calls it.
+@export("sales_root")
+pub fn root(flag: u32) -> u32 {
+    if flag == BAD {
+        let bytes: [u8; 1] = [0]
+        let a: [u32; 1] = [0]
+        let b: [u32; 1] = [0]
+        let c: [u32; 1] = [0]
+        let d: [u32; 1] = [0]
+        let e: [u32; 1] = [0]
+        let f: [u32; 1] = [0]
+        let g: [u32; 1] = [0]
+        let h: [u32; 1] = [0]
+        let i: [u32; 1] = [0]
+        let j: [u32; 1] = [0]
+        let k: [u32; 1] = [0]
+        let l: [u32; 1] = [0]
+        let m: [u32; 1] = [0]
+        let n: [u32; 1] = [0]
+        let o: [u32; 1] = [0]
+        let p: [u32; 1] = [0]
+        let progress: [u32; 7] = [0; 7]
+        let v: [u64; 3] = [0; 3]
+        let w: [u64; 1] = [0]
+        let x: [u64; 1] = [0]
+        let y: [u64; 1] = [0]
+        let z: [u64; 1] = [0]
+        let best: [u64; 1] = [0]
+        let _ = open(mut bytes, mut a, mut b, mut c, mut d, mut e, mut f, mut g, mut h, mut i, mut j, mut k, mut l, mut m, mut n, mut o, mut p, mut progress, 1)
+        let _ = query(bytes, a, b, c, d, e, f, g, h, 0, 0, bytes, mut v, mut w, mut x, mut y, mut z, mut i, mut best)
+        return count_lines(bytes)
+    }
+    0
+}
