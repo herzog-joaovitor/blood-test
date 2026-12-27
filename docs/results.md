@@ -162,6 +162,7 @@ Needs Linux, Node.js 22, Blood 0.0.25 and Rust with `clippy`.
 
 ```bash
 npm install
+(cd shop/blood && blood pkg fetch)
 npm run bugs                  # plants every bug, about four minutes
 npx tsx shop/wait.ts          # the waiting times, one minute on a quiet computer
 npm run tokens                # 45 Claude sessions, about $6 at API prices, or part of a plan
